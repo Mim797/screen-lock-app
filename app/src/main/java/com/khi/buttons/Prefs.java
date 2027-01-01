@@ -67,4 +67,12 @@ public class Prefs {
     public static void setOverlay(Context c, boolean b) {
         get(c).edit().putBoolean("overlay", b).apply();
     }
+
+    public static String guideShape(Context c) {
+        return get(c).getString("guide_shape", "");
+    }
+
+    public static void setGuideShape(Context c, String s) {
+        get(c).edit().putString("guide_shape", s).apply();
+    }
 }

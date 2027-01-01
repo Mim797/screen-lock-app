@@ -24,6 +24,7 @@ public class DrawView extends View {
     private List<float[]> finished = null;
     private String shapeKey = "circle";
     private boolean showReference = true;
+    private boolean drawTrail = true;
     private Listener listener;
     private float[] refPoints = null;
     private int strokeColor = Color.WHITE;
@@ -59,6 +60,11 @@ public class DrawView extends View {
         invalidate();
     }
 
+    public void setDrawTrail(boolean b) {
+        drawTrail = b;
+        invalidate();
+    }
+
     public void setStrokeColor(int color) {
         strokeColor = color;
         strokePaint.setColor(color);
@@ -87,6 +93,7 @@ public class DrawView extends View {
             }
             canvas.drawPath(path, refPaint);
         }
+        if (!drawTrail) return;
         List<float[]> pts = finished != null ? finished : current;
         if (pts.size() > 1) {
             Path path = new Path();

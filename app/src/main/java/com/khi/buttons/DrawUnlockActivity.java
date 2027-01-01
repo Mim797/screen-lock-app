@@ -5,6 +5,7 @@ import android.app.KeyguardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Build;
 import android.os.Bundle;
@@ -24,7 +25,6 @@ public class DrawUnlockActivity extends Activity implements DrawView.Listener {
 
     private DrawView drawView;
     private TextView hintView;
-    private TextView subView;
     private Handler handler = new Handler();
     private String shapeKey = "circle";
     private boolean testMode = false;
@@ -46,66 +46,85 @@ public class DrawUnlockActivity extends Activity implements DrawView.Listener {
             }
         }
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        getWindow().setBackgroundDrawable(new ColorDrawable(Color.BLACK));
 
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(0xFF0A0C10);
+        root.setBackgroundColor(Color.BLACK);
         root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
 
         drawView = new DrawView(this);
         drawView.setListener(this);
         drawView.setShape(shapeKey);
+        drawView.setShowReference(false);
+        drawView.setDrawTrail(false);
         root.addView(drawView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.MATCH_PARENT));
 
         hintView = new TextView(this);
-        hintView.setTextColor(Color.WHITE);
-        hintView.setTextSize(21);
+        hintView.setTextColor(0x66FFFFFF);
+        hintView.setTextSize(18);
         hintView.setGravity(Gravity.CENTER);
-        hintView.setText((testMode ? "جرّب: ارسم " : "ارسم الشكل: ") + ShapeMatcher.shapeLabel(shapeKey));
+        hintView.setVisibility(View.GONE);
         FrameLayout.LayoutParams hp = new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT,
                 FrameLayout.LayoutParams.WRAP_CONTENT);
         hp.topMargin = Util.dp(this, 54);
         root.addView(hintView, hp);
 
-        subView = new TextView(this);
-        subView.setTextColor(0xFF9AA4B2);
-        subView.setTextSize(15);
-        subView.setGravity(Gravity.CENTER);
-        subView.setText("ارسم بالإصبع بضربة واحدة");
-        FrameLayout.LayoutParams sp = new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT);
-        sp.topMargin = Util.dp(this, 92);
-        root.addView(subView, sp);
+        if (testMode) {
+            drawView.setDrawTrail(true);
+            drawView.setShowReference(true);
+            hintView.setVisibility(View.VISIBLE);
+            hintView.setTextColor(Color.WHITE);
+            hintView.setTextSize(21);
+            hintView.setText("جرّب: ارسم " + ShapeMatcher.shapeLabel(shapeKey));
+            Prefs.setGuideShape(this, shapeKey);
 
-        TextView skipBtn = new TextView(this);
-        skipBtn.setText(testMode ? "إغلاق" : "تخطي (شاشة القفل العادية)");
-        skipBtn.setTextColor(Color.WHITE);
-        skipBtn.setTextSize(16);
-        skipBtn.setGravity(Gravity.CENTER);
-        int padH = Util.dp(this, 22);
-        int padV = Util.dp(this, 12);
-        skipBtn.setPadding(padH, padV, padH, padV);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0x33FFFFFF);
-        bg.setCornerRadius(Util.dp(this, 24));
-        skipBtn.setBackground(bg);
-        skipBtn.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                finish();
-            }
-        });
-        FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.WRAP_CONTENT,
-                FrameLayout.LayoutParams.WRAP_CONTENT,
-                Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
-        bp.bottomMargin = Util.dp(this, 40);
-        root.addView(skipBtn, bp);
+            TextView skipBtn = new TextView(this);
+            skipBtn.setText("إغلاق");
+            skipBtn.setTextColor(Color.WHITE);
+            skipBtn.setTextSize(16);
+            skipBtn.setGravity(Gravity.CENTER);
+            int padH = Util.dp(this, 22);
+            int padV = Util.dp(this, 12);
+            skipBtn.setPadding(padH, padV, padH, padV);
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(0x33FFFFFF);
+            bg.setCornerRadius(Util.dp(this, 24));
+            skipBtn.setBackground(bg);
+            skipBtn.setOnClickListener(new View.OnClickListener() {
+                @Override
+                public void onClick(View v) {
+                    finishSilently();
+                }
+            });
+            FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.WRAP_CONTENT,
+                    FrameLayout.LayoutParams.WRAP_CONTENT,
+                    Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+            bp.bottomMargin = Util.dp(this, 40);
+            root.addView(skipBtn, bp);
+        } else {
+            showGuideIfFirstTime();
+        }
 
         setContentView(root);
+    }
+
+    private void showGuideIfFirstTime() {
+        if (shapeKey.equals(Prefs.guideShape(this))) return;
+        drawView.setShowReference(true);
+        hintView.setVisibility(View.VISIBLE);
+        hintView.setText("ارسم: " + ShapeMatcher.shapeLabel(shapeKey));
+        handler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                drawView.setShowReference(false);
+                hintView.setVisibility(View.GONE);
+                Prefs.setGuideShape(DrawUnlockActivity.this, shapeKey);
+            }
+        }, 3500);
     }
 
     @Override
@@ -129,7 +148,7 @@ public class DrawUnlockActivity extends Activity implements DrawView.Listener {
 
     @Override
     public void onBackPressed() {
-        finish();
+        finishSilently();
     }
 
     @Override
@@ -150,11 +169,11 @@ public class DrawUnlockActivity extends Activity implements DrawView.Listener {
         }
         boolean ok = ShapeMatcher.matches(shapeKey, stroke);
         if (ok) {
-            drawView.setStrokeColor(0xFF35D07F);
-            vibrate(60);
-            subView.setTextColor(0xFF35D07F);
             if (testMode) {
-                subView.setText("تطابق ✓ (" + ShapeMatcher.shapeLabel(shapeKey) + ")");
+                drawView.setStrokeColor(0xFF35D07F);
+                vibrate(60);
+                hintView.setTextColor(0xFF35D07F);
+                hintView.setText("تطابق ✓ (" + ShapeMatcher.shapeLabel(shapeKey) + ")");
                 handler.postDelayed(new Runnable() {
                     @Override
                     public void run() {
@@ -163,26 +182,24 @@ public class DrawUnlockActivity extends Activity implements DrawView.Listener {
                     }
                 }, 900);
             } else {
-                subView.setText("تم ✓");
+                unlock();
+            }
+        } else {
+            if (testMode) {
+                drawView.setStrokeColor(0xFFFF5252);
+                vibrate(30);
+                hintView.setTextColor(0xFFFF8A80);
+                hintView.setText("ما تطابقش — عاود ارسم " + ShapeMatcher.shapeLabel(shapeKey));
                 handler.postDelayed(new Runnable() {
                     @Override
                     public void run() {
-                        unlock();
+                        drawView.setStrokeColor(Color.WHITE);
+                        drawView.clear();
                     }
-                }, 250);
+                }, 700);
+            } else {
+                drawView.clear();
             }
-        } else {
-            drawView.setStrokeColor(0xFFFF5252);
-            vibrate(30);
-            subView.setTextColor(0xFFFF8A80);
-            subView.setText("ما تطابقش — عاود ارسم " + ShapeMatcher.shapeLabel(shapeKey));
-            handler.postDelayed(new Runnable() {
-                @Override
-                public void run() {
-                    drawView.setStrokeColor(Color.WHITE);
-                    drawView.clear();
-                }
-            }, 700);
         }
     }
 
@@ -197,29 +214,28 @@ public class DrawUnlockActivity extends Activity implements DrawView.Listener {
     private void unlock() {
         KeyguardManager km = (KeyguardManager) getSystemService(Context.KEYGUARD_SERVICE);
         if (km == null) {
-            finish();
+            finishSilently();
             return;
         }
         if (!km.isKeyguardLocked()) {
-            finish();
+            finishSilently();
             return;
         }
         if (Build.VERSION.SDK_INT >= 26) {
             km.requestDismissKeyguard(this, new KeyguardManager.KeyguardDismissCallback() {
                 @Override
                 public void onDismissSucceeded() {
-                    finish();
+                    finishSilently();
                 }
 
                 @Override
                 public void onDismissCancelled() {
-                    subView.setTextColor(0xFFFFD54F);
-                    subView.setText("أدخل الرمز أو البصمة، أو اضغط تخطي");
+                    drawView.clear();
                 }
 
                 @Override
                 public void onDismissError() {
-                    finish();
+                    finishSilently();
                 }
             });
         } else {
@@ -228,7 +244,12 @@ public class DrawUnlockActivity extends Activity implements DrawView.Listener {
                 lock.disableKeyguard();
             } catch (Exception e) {
             }
-            finish();
+            finishSilently();
         }
+    }
+
+    private void finishSilently() {
+        finish();
+        overridePendingTransition(0, 0);
     }
 }

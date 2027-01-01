@@ -56,10 +56,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp app/build/outputs/apk/release/app-release.apk screen-lock-v6-shape.apk
-          SIZE=$(stat -c%s screen-lock-v6-shape.apk)
-          SHA=$(sha256sum screen-lock-v6-shape.apk | cut -d' ' -f1)
+          cp app/build/outputs/apk/release/app-release.apk screen-lock-v7-shape.apk
+          SIZE=$(stat -c%s screen-lock-v7-shape.apk)
+          SHA=$(sha256sum screen-lock-v7-shape.apk | cut -d' ' -f1)
           echo "APK size: $SIZE bytes"
           echo "SHA256: $SHA"
           gh release delete apk-latest --yes --cleanup-tag 2>/dev/null || true
-          gh release create apk-latest screen-lock-v6-shape.apk --title "قفل الشاشة + رسم الشكل v6" --notes "size: $SIZE bytes | sha256: $SHA"
+          gh release create apk-latest screen-lock-v7-shape.apk --title "قفل الشاشة + رسم الشكل v7" --notes "size: $SIZE bytes | sha256: $SHA"

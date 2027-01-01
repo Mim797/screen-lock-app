@@ -8,8 +8,8 @@ android {
         applicationId 'com.khi.buttons'
         minSdk 23
         targetSdk 26
-        versionCode 6
-        versionName '6.0-shape'
+        versionCode 7
+        versionName '7.0-black'
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
